@@ -45,25 +45,13 @@
   color: var(--faint);
 }
 
-.topics-page .topics-heading-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.topics-page .topics-heading-row h1 {
+.topics-page .topics-heading h1 {
   margin: 0;
   color: var(--text);
   font-size: clamp(30px, 4vw, 42px);
   font-weight: 720;
   line-height: 1.2;
   letter-spacing: -0.035em;
-}
-
-.topics-page .topics-heading-row .command-button {
-  flex-shrink: 0;
-  background: var(--surface);
 }
 
 .topics-page .topics-intro {
@@ -264,11 +252,6 @@
   width: 140px;
 }
 
-.topics-page .topics-table th:nth-child(5),
-.topics-page .topics-table td:nth-child(5) {
-  width: 160px;
-}
-
 .topics-page .topics-table tr:hover td {
   background: color-mix(in srgb, var(--accent) 3%, var(--surface));
 }
@@ -342,44 +325,8 @@
   font-size: 12px;
 }
 
-.topics-page .topic-pending,
-.topics-page .topics-availability {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.topics-page .topics-availability {
-  margin: 10px 0 0;
-}
-
-.topics-page .topic-download {
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.topics-page .topic-download svg {
-  width: 14px;
-  height: 14px;
-}
-
-.topics-page .topic-download:hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-}
-
 .topics-page .topics-status-tabs button:focus-visible,
-.topics-page .topics-results-bar button:focus-visible,
-.topics-page .topic-download:focus-visible {
+.topics-page .topics-results-bar button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -547,15 +494,9 @@
   }
 
   .topics-page .topics-table td:nth-child(4) {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 4;
     align-self: center;
-    padding: 13px 12px 0 0;
-  }
-
-  .topics-page .topics-table td:nth-child(5) {
-    grid-column: 2;
-    grid-row: 4;
     padding-top: 13px;
   }
 
@@ -575,9 +516,6 @@
     font-size: 11px;
   }
 
-  .topics-page .topic-download {
-    min-height: 40px;
-  }
 }
 
 @media (max-width: 440px) {
@@ -599,13 +537,7 @@
     white-space: normal;
   }
 
-  .topics-page .topics-heading-row {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .topics-page .topics-heading-row h1 {
+  .topics-page .topics-heading h1 {
     font-size: 32px;
   }
 

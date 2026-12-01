@@ -1,9 +1,9 @@
-import { createIcons, Download, Moon, Search, Sun } from "lucide";
+import { createIcons, Moon, Search, Sun } from "lucide";
 import catalog from "../data/profiles-catalog.json";
 import assignments from "../data/profile-assignments.json";
 import "./topics.css";
 
-// The single-file build uses a relative base; downloads stay rooted at the site.
+// Resolve navigation from the site root for the shared single-file build.
 const base = new URL(import.meta.env.BASE_URL, window.location.origin).pathname;
 const geometryLabels = { SC: "Strongly convex", C: "Convex", NC: "Nonconvex", PL: "PL condition" };
 const profiles = catalog.profiles.map((profile) => {
@@ -36,9 +36,6 @@ function profileRow(profile) {
     <td data-label="Assignee"><div class="topic-assignees">${profile.people.length
       ? profile.people.map((name) => `<span class="topic-person"><span class="topic-person-dot" aria-hidden="true"></span>${escapeHtml(name)}</span>`).join("")
       : '<span class="topic-unassigned">Unassigned</span>'}</div></td>
-    <td data-label="Profile">${profile.file
-      ? `<a class="topic-download" href="${base}profiles/${profile.file}" download="${profile.file}" aria-label="Download the Markdown profile for setting ${profile.id}"><i data-lucide="download" aria-hidden="true"></i><span>Download MD</span></a>`
-      : '<span class="topic-pending">Profile pending</span>'}</td>
   </tr>`;
 }
 
@@ -47,10 +44,8 @@ export function renderTopics(app) {
   document.documentElement.lang = "en";
   document.title = "Open Questions · OptBound";
   document.querySelector('link[rel="canonical"]').href = "https://optbound.reaslab.io/topics/";
-  document.querySelector('meta[name="description"]').content = "Browse decentralized optimization settings, download available profiles, and view topic assignments.";
+  document.querySelector('meta[name="description"]').content = "Browse decentralized optimization settings and view topic assignments.";
   const assigned = profiles.filter((profile) => profile.people.length).length;
-  const availableCount = profiles.filter((profile) => profile.file).length;
-  const pendingCount = profiles.length - availableCount;
   const people = [...new Set(profiles.flatMap((profile) => profile.people))].sort((a, b) => a.localeCompare(b, "zh-CN"));
 
   app.innerHTML = `
@@ -68,12 +63,10 @@ export function renderTopics(app) {
       <section class="topics-hero">
         <div class="content-width">
           <p class="topics-breadcrumb"><a href="${base}">OptBound</a><span aria-hidden="true"> / </span>Decentralized Optimization</p>
-          <div class="topics-heading-row">
-            <div><p class="section-kicker">Profiles & assignments</p><h1>Open Questions</h1></div>
-            <a class="command-button secondary" href="${base}profiles/${catalog.archive}" download><i data-lucide="download" aria-hidden="true"></i><span>Download all ${availableCount} profiles</span></a>
+          <div class="topics-heading">
+            <p class="section-kicker">Settings & assignments</p><h1>Open Questions</h1>
           </div>
-          <p class="topics-intro">Download a profile and see who is working on each setting. Each profile uses one standard measure; duplicate table rows are grouped.</p>
-          ${pendingCount ? `<p class="topics-availability">${availableCount} profiles available; ${pendingCount} pending.</p>` : ""}
+          <p class="topics-intro">Browse the settings and see who is working on each one. Settings with multiple benchmark rows are listed once with their standard measure.</p>
           <div class="topics-stats" aria-label="Assignment overview">
             <div class="topic-stat"><strong>${profiles.length}</strong><span>Settings</span></div>
             <div class="topic-stat"><strong>${assigned}</strong><span>Assigned</span></div>
@@ -98,15 +91,15 @@ export function renderTopics(app) {
         <div class="topics-results-bar"><p id="topic-count" role="status" aria-live="polite"></p><button type="button" id="topic-reset">Clear filters</button></div>
         <div class="topics-table-wrap">
           <table class="topics-table">
-            <caption class="sr-only">Decentralized optimization settings, standard measures, assignees and profile downloads</caption>
-            <thead><tr><th scope="col">ID</th><th scope="col">Setting</th><th scope="col">Standard measure</th><th scope="col">Assignee</th><th scope="col">Profile</th></tr></thead>
+            <caption class="sr-only">Decentralized optimization settings, standard measures and assignees</caption>
+            <thead><tr><th scope="col">ID</th><th scope="col">Setting</th><th scope="col">Standard measure</th><th scope="col">Assignee</th></tr></thead>
             <tbody id="topics-body"></tbody>
           </table>
           <div class="topics-empty" id="topic-empty" hidden><strong>No matching settings</strong><p>Try another keyword or clear the filters to see all settings.</p><button class="command-button secondary" type="button" id="topic-empty-reset">Clear filters</button></div>
         </div>
       </section>
     </main>
-    <footer class="topics-footer"><div class="content-width footer-inner"><span class="optbound-wordmark"><span class="brand-mark">Opt</span><span class="brand-name">Bound</span></span><span>Profiles updated ${catalog.updatedAt} · Markdown</span><a href="${base}#table">Back to benchmark</a></div></footer>`;
+    <footer class="topics-footer"><div class="content-width footer-inner"><span class="optbound-wordmark"><span class="brand-mark">Opt</span><span class="brand-name">Bound</span></span><a href="${base}#table">Back to benchmark</a></div></footer>`;
 
   const controls = {
     q: document.querySelector("#topic-search"),
@@ -124,7 +117,7 @@ export function renderTopics(app) {
   function filterProfiles() {
     const terms = controls.q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const visible = profiles.filter((profile) => {
-      const text = [profile.id, profile.tag, profile.description, profile.measure, profile.file ? "" : "profile pending", ...profile.people, ...profile.sourceRows].join(" ").toLowerCase();
+      const text = [profile.id, profile.tag, profile.description, profile.measure, ...profile.people, ...profile.sourceRows].join(" ").toLowerCase();
       return terms.every((term) => text.includes(term))
         && (!controls.geometry.value || profile.tags[1] === controls.geometry.value)
         && (!controls.network.value || profile.tags.includes(controls.network.value))
@@ -141,7 +134,7 @@ export function renderTopics(app) {
     if (status !== "all") query.set("status", status);
     const suffix = query.size ? `?${query.toString()}` : "";
     window.history.replaceState(null, "", `${window.location.pathname}${suffix}${window.location.hash}`);
-    createIcons({ icons: { Download, Moon, Search, Sun } });
+    createIcons({ icons: { Moon, Search, Sun } });
   }
 
   function resetFilters() {

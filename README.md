@@ -10,9 +10,8 @@ Live site: https://optbound.reaslab.io/
 
 ## Open Questions
 
-The selection page lives at `/topics/`. It lists all 48 settings: 43 downloadable profiles from the November 10, 2026 release, plus five settings (62, 69, 70, 71, 73) marked “Profile pending”. There are 16 assigned settings; the other 32 display “Unassigned”. Pending profiles have no download link and are not included in the ZIP.
+The selection page at `/topics/` lists 48 settings and their standard measures and assignments.
 
-- Update names in `data/profile-assignments.json`; each profile ID maps to an array of assignee names.
-- `data/profiles-catalog.json` records setting tags, original table rows, measures, and profile checksums.
-- Downloadable Markdown files and the complete ZIP live in `public/profiles/`. They are release snapshots copied without editing the profile text.
-- `npm run build` verifies the profile files, builds the existing app, and emits `/topics/index.html` for GitHub Pages. The page is a display of maintained assignments, not a self-service signup form.
+- Use `data/profile-assignments.json` to update the assignee names for a setting ID.
+- `data/profiles-catalog.json` records setting tags, original table rows, and measures.
+- `npm run build` checks the settings and assignments and emits `/topics/index.html` for GitHub Pages. Keep profile files and archives out of the public directory.
