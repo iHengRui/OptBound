@@ -1,11 +1,19 @@
 import { createIcons, Moon, Search, Sun } from "lucide";
 import catalog from "../data/profiles-catalog.json";
 import assignments from "../data/profile-assignments.json";
+import boundStatus from "../data/profile-bound-status.json";
 import "./topics.css";
 
 // Resolve navigation from the site root for the shared single-file build.
 const base = new URL(import.meta.env.BASE_URL, window.location.origin).pathname;
 const geometryLabels = { SC: "Strongly convex", C: "Convex", NC: "Nonconvex", PL: "PL condition" };
+const boundLabels = {
+  "open-missing-lb": "Open",
+  "open-gap": "Open",
+  conditional: "Conditional match",
+  matched: "Matched",
+};
+const missingLowerBound = { status: "open-missing-lb", note: "Missing applicable LB." };
 const profiles = catalog.profiles.map((profile) => {
   const tags = profile.tag.split("-");
   const people = assignments[profile.id] || [];
@@ -15,8 +23,13 @@ const profiles = catalog.profiles.map((profile) => {
     tags.includes("TV") ? "Time-varying network" : "Static network",
     ...(tags.includes("COMP") ? ["Composite objective"] : []),
   ].join(" · ");
-  return { ...profile, tags, people, description };
+  const bound = boundStatus[profile.id] || missingLowerBound;
+  return { ...profile, tags, people, description, bound };
 });
+
+function isOpen(profile) {
+  return profile.bound.status.startsWith("open-");
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -25,7 +38,7 @@ function escapeHtml(value) {
 }
 
 function profileRow(profile) {
-  return `<tr id="setting-${profile.id}" data-profile="${profile.id}">
+  return `<tr id="setting-${profile.id}" data-profile="${profile.id}" data-bound-status="${profile.bound.status}">
     <td class="topic-id" data-label="ID"><a href="#setting-${profile.id}" aria-label="Setting ${profile.id}">${profile.id}</a></td>
     <td data-label="Setting">
       <p class="topic-description">${escapeHtml(profile.description)}</p>
@@ -33,6 +46,10 @@ function profileRow(profile) {
       <p class="topic-rows">Table rows ${profile.sourceRows.join(", ")}</p>
     </td>
     <td data-label="Standard measure">${escapeHtml(profile.measure)}</td>
+    <td data-label="Literature status">
+      <span class="topic-bound-label topic-bound-${profile.bound.status}">${boundLabels[profile.bound.status]}</span>
+      ${profile.bound.note ? `<p class="topic-bound-note">${escapeHtml(profile.bound.note)}</p>` : ""}
+    </td>
     <td data-label="Assignee"><div class="topic-assignees">${profile.people.length
       ? profile.people.map((name) => `<span class="topic-person"><span class="topic-person-dot" aria-hidden="true"></span>${escapeHtml(name)}</span>`).join("")
       : '<span class="topic-unassigned">Unassigned</span>'}</div></td>
@@ -44,8 +61,10 @@ export function renderTopics(app) {
   document.documentElement.lang = "en";
   document.title = "Open Questions · OptBound";
   document.querySelector('link[rel="canonical"]').href = "https://optbound.reaslab.io/topics/";
-  document.querySelector('meta[name="description"]').content = "Browse decentralized optimization settings and view topic assignments.";
+  document.querySelector('meta[name="description"]').content = "Browse decentralized optimization settings, literature status and topic assignments.";
   const assigned = profiles.filter((profile) => profile.people.length).length;
+  const open = profiles.filter(isOpen).length;
+  const conditional = profiles.filter((profile) => profile.bound.status === "conditional").length;
   const people = [...new Set(profiles.flatMap((profile) => profile.people))].sort((a, b) => a.localeCompare(b, "zh-CN"));
 
   app.innerHTML = `
@@ -66,9 +85,11 @@ export function renderTopics(app) {
           <div class="topics-heading">
             <p class="section-kicker">Settings & assignments</p><h1>Open Questions</h1>
           </div>
-          <p class="topics-intro">Browse the settings and see who is working on each one. Settings with multiple benchmark rows are listed once with their standard measure.</p>
-          <div class="topics-stats" aria-label="Assignment overview">
+          <p class="topics-intro">Each setting is listed once with its standard measure and assignee. Literature status reflects the reviewed benchmark. Open settings lack an applicable lower bound or have a non-logarithmic gap. Conditional matches have restricted assumptions or parameter ranges. Matched settings include bounds that agree up to logarithmic factors.</p>
+          <div class="topics-stats" aria-label="Settings overview">
             <div class="topic-stat"><strong>${profiles.length}</strong><span>Settings</span></div>
+            <div class="topic-stat"><strong class="topic-open-count">${open}</strong><span>Open</span></div>
+            <div class="topic-stat"><strong>${conditional}</strong><span>Conditional</span></div>
             <div class="topic-stat"><strong>${assigned}</strong><span>Assigned</span></div>
             <div class="topic-stat"><strong>${profiles.length - assigned}</strong><span>Unassigned</span></div>
           </div>
@@ -80,6 +101,7 @@ export function renderTopics(app) {
           <div class="topics-selects">
             <label class="topics-filter"><span>Geometry</span><select id="topic-geometry"><option value="">All</option><option value="SC">Strongly convex (SC)</option><option value="C">Convex (C)</option><option value="NC">Nonconvex (NC)</option><option value="PL">PL condition</option></select></label>
             <label class="topics-filter"><span>Network</span><select id="topic-network"><option value="">All</option><option value="STAT">Static (STAT)</option><option value="TV">Time-varying (TV)</option></select></label>
+            <label class="topics-filter"><span>Literature status</span><select id="topic-bounds"><option value="">All</option><option value="open">Open</option><option value="open-missing-lb">Missing LB</option><option value="open-gap">Non-log gap</option><option value="conditional">Conditional match</option><option value="matched">Matched</option></select></label>
             <label class="topics-filter"><span>Assignee</span><select id="topic-person"><option value="">All</option>${people.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")}</select></label>
           </div>
           <div class="topics-status-tabs" role="group" aria-label="Assignment status">
@@ -91,8 +113,8 @@ export function renderTopics(app) {
         <div class="topics-results-bar"><p id="topic-count" role="status" aria-live="polite"></p><button type="button" id="topic-reset">Clear filters</button></div>
         <div class="topics-table-wrap">
           <table class="topics-table">
-            <caption class="sr-only">Decentralized optimization settings, standard measures and assignees</caption>
-            <thead><tr><th scope="col">ID</th><th scope="col">Setting</th><th scope="col">Standard measure</th><th scope="col">Assignee</th></tr></thead>
+            <caption class="sr-only">Decentralized optimization settings, standard measures, literature status and assignees</caption>
+            <thead><tr><th scope="col">ID</th><th scope="col">Setting</th><th scope="col">Standard measure</th><th scope="col">Literature status</th><th scope="col">Assignee</th></tr></thead>
             <tbody id="topics-body"></tbody>
           </table>
           <div class="topics-empty" id="topic-empty" hidden><strong>No matching settings</strong><p>Try another keyword or clear the filters to see all settings.</p><button class="command-button secondary" type="button" id="topic-empty-reset">Clear filters</button></div>
@@ -105,6 +127,7 @@ export function renderTopics(app) {
     q: document.querySelector("#topic-search"),
     geometry: document.querySelector("#topic-geometry"),
     network: document.querySelector("#topic-network"),
+    bounds: document.querySelector("#topic-bounds"),
     person: document.querySelector("#topic-person"),
   };
   const params = new URLSearchParams(window.location.search);
@@ -117,10 +140,11 @@ export function renderTopics(app) {
   function filterProfiles() {
     const terms = controls.q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const visible = profiles.filter((profile) => {
-      const text = [profile.id, profile.tag, profile.description, profile.measure, ...profile.people, ...profile.sourceRows].join(" ").toLowerCase();
+      const text = [profile.id, profile.tag, profile.description, profile.measure, boundLabels[profile.bound.status], profile.bound.note, ...profile.people, ...profile.sourceRows].join(" ").toLowerCase();
       return terms.every((term) => text.includes(term))
         && (!controls.geometry.value || profile.tags[1] === controls.geometry.value)
         && (!controls.network.value || profile.tags.includes(controls.network.value))
+        && (!controls.bounds.value || profile.bound.status === controls.bounds.value || (controls.bounds.value === "open" && isOpen(profile)))
         && (!controls.person.value || profile.people.includes(controls.person.value))
         && (status === "all" || (status === "assigned" ? profile.people.length > 0 : profile.people.length === 0));
     });
@@ -143,7 +167,7 @@ export function renderTopics(app) {
     filterProfiles();
   }
   controls.q.addEventListener("input", filterProfiles);
-  [controls.geometry, controls.network, controls.person].forEach((control) => control.addEventListener("change", filterProfiles));
+  [controls.geometry, controls.network, controls.bounds, controls.person].forEach((control) => control.addEventListener("change", filterProfiles));
   document.querySelector(".topics-toolbar").addEventListener("submit", (event) => event.preventDefault());
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", () => {
     status = button.dataset.status;

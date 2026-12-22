@@ -1,0 +1,60 @@
+{
+  "01": {
+    "row": 1,
+    "status": "matched"
+  },
+  "02": {
+    "row": 2,
+    "status": "matched"
+  },
+  "04": {
+    "row": 4,
+    "status": "conditional",
+    "note": "Local-output LB and averaged-output UB."
+  },
+  "06": {
+    "row": 6,
+    "status": "conditional",
+    "note": "Local-output LB and averaged-output UB."
+  },
+  "07": {
+    "row": 7,
+    "status": "conditional",
+    "note": "Restricted mixing parameters and an additional heterogeneity assumption."
+  },
+  "09": {
+    "row": 9,
+    "status": "conditional",
+    "note": "One-step mixing with LB restricted to 1 − β ≥ 1/n."
+  },
+  "10": {
+    "row": 10,
+    "status": "matched",
+    "note": "Up to logarithmic factors."
+  },
+  "11": {
+    "row": 11,
+    "status": "conditional",
+    "note": "Restricted algorithm, oracle and mixing assumptions."
+  },
+  "13": {
+    "row": 13,
+    "status": "open-gap",
+    "note": "Non-logarithmic gap in the condition-number dependence."
+  },
+  "14": {
+    "row": 14,
+    "status": "conditional",
+    "note": "Path-network LB and coupled communication/query clock."
+  },
+  "17": {
+    "row": 3,
+    "status": "conditional",
+    "note": "Fenchel-conjugate gradient access."
+  },
+  "33": {
+    "row": 33,
+    "status": "open-gap",
+    "note": "The LB lacks the network-dependent term in the UB."
+  }
+}
