@@ -13,6 +13,6 @@ Live site: https://optbound.reaslab.io/
 The selection page at `/topics/` lists 48 settings, their standard measures, literature status and assignments.
 
 - Use `data/profile-assignments.json` to update the assignee names for a setting ID.
-- `data/profiles-catalog.json` records setting tags, original table rows, and measures.
+- `data/profiles-catalog.json` records setting tags, original table rows, measures, and IDs with pending profiles. Pending profiles without assignees are marked unavailable.
 - `data/profile-bound-status.json` records reviewed comparisons for settings with applicable lower bounds. Settings without an applicable LB are marked open automatically. Matching up to logarithmic factors counts as matched, and conditional matches have a separate status.
 - `npm run build` checks the settings and assignments and emits `/topics/index.html` for GitHub Pages. Keep profile files and archives out of the public directory.

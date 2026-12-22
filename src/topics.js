@@ -14,6 +14,7 @@ const boundLabels = {
   matched: "Matched",
 };
 const missingLowerBound = { status: "open-missing-lb", note: "Missing applicable LB." };
+const unavailableProfiles = new Set(catalog.unavailableProfiles);
 const profiles = catalog.profiles.map((profile) => {
   const tags = profile.tag.split("-");
   const people = assignments[profile.id] || [];
@@ -24,7 +25,8 @@ const profiles = catalog.profiles.map((profile) => {
     ...(tags.includes("COMP") ? ["Composite objective"] : []),
   ].join(" · ");
   const bound = boundStatus[profile.id] || missingLowerBound;
-  return { ...profile, tags, people, description, bound };
+  const assignmentStatus = people.length ? "assigned" : unavailableProfiles.has(profile.id) ? "unavailable" : "unassigned";
+  return { ...profile, tags, people, description, bound, assignmentStatus };
 });
 
 function isOpen(profile) {
@@ -38,7 +40,7 @@ function escapeHtml(value) {
 }
 
 function profileRow(profile) {
-  return `<tr id="setting-${profile.id}" data-profile="${profile.id}" data-bound-status="${profile.bound.status}">
+  return `<tr id="setting-${profile.id}" data-profile="${profile.id}" data-bound-status="${profile.bound.status}" data-assignment-status="${profile.assignmentStatus}">
     <td class="topic-id" data-label="ID"><a href="#setting-${profile.id}" aria-label="Setting ${profile.id}">${profile.id}</a></td>
     <td data-label="Setting">
       <p class="topic-description">${escapeHtml(profile.description)}</p>
@@ -52,7 +54,9 @@ function profileRow(profile) {
     </td>
     <td data-label="Assignee"><div class="topic-assignees">${profile.people.length
       ? profile.people.map((name) => `<span class="topic-person"><span class="topic-person-dot" aria-hidden="true"></span>${escapeHtml(name)}</span>`).join("")
-      : '<span class="topic-unassigned">Unassigned</span>'}</div></td>
+      : profile.assignmentStatus === "unavailable"
+        ? '<span class="topic-unavailable">Unavailable</span>'
+        : '<span class="topic-unassigned">Unassigned</span>'}</div></td>
   </tr>`;
 }
 
@@ -62,7 +66,9 @@ export function renderTopics(app) {
   document.title = "Open Questions · OptBound";
   document.querySelector('link[rel="canonical"]').href = "https://optbound.reaslab.io/topics/";
   document.querySelector('meta[name="description"]').content = "Browse decentralized optimization settings, literature status and topic assignments.";
-  const assigned = profiles.filter((profile) => profile.people.length).length;
+  const assigned = profiles.filter((profile) => profile.assignmentStatus === "assigned").length;
+  const unassigned = profiles.filter((profile) => profile.assignmentStatus === "unassigned").length;
+  const unavailable = profiles.filter((profile) => profile.assignmentStatus === "unavailable").length;
   const open = profiles.filter(isOpen).length;
   const conditional = profiles.filter((profile) => profile.bound.status === "conditional").length;
   const people = [...new Set(profiles.flatMap((profile) => profile.people))].sort((a, b) => a.localeCompare(b, "zh-CN"));
@@ -85,13 +91,14 @@ export function renderTopics(app) {
           <div class="topics-heading">
             <p class="section-kicker">Settings & assignments</p><h1>Open Questions</h1>
           </div>
-          <p class="topics-intro">Each setting is listed once with its standard measure and assignee. Literature status reflects the reviewed benchmark. Open settings lack an applicable lower bound or have a non-logarithmic gap. Conditional matches have restricted assumptions or parameter ranges. Matched settings include bounds that agree up to logarithmic factors.</p>
+          <p class="topics-intro">Each setting is listed once with its standard measure and assignee. Literature status reflects the reviewed benchmark. Open settings lack an applicable lower bound or have a non-logarithmic gap. Conditional matches have restricted assumptions or parameter ranges. Matched settings include bounds that agree up to logarithmic factors. Unavailable indicates a pending profile.</p>
           <div class="topics-stats" aria-label="Settings overview">
             <div class="topic-stat"><strong>${profiles.length}</strong><span>Settings</span></div>
             <div class="topic-stat"><strong class="topic-open-count">${open}</strong><span>Open</span></div>
             <div class="topic-stat"><strong>${conditional}</strong><span>Conditional</span></div>
             <div class="topic-stat"><strong>${assigned}</strong><span>Assigned</span></div>
-            <div class="topic-stat"><strong>${profiles.length - assigned}</strong><span>Unassigned</span></div>
+            <div class="topic-stat"><strong class="topic-unassigned-count">${unassigned}</strong><span>Unassigned</span></div>
+            <div class="topic-stat"><strong class="topic-unavailable-count">${unavailable}</strong><span>Unavailable</span></div>
           </div>
         </div>
       </section>
@@ -106,8 +113,9 @@ export function renderTopics(app) {
           </div>
           <div class="topics-status-tabs" role="group" aria-label="Assignment status">
             <button type="button" data-status="all" aria-pressed="true">All <span>${profiles.length}</span></button>
-            <button type="button" data-status="unassigned" aria-pressed="false">Unassigned <span>${profiles.length - assigned}</span></button>
+            <button type="button" data-status="unassigned" aria-pressed="false">Unassigned <span>${unassigned}</span></button>
             <button type="button" data-status="assigned" aria-pressed="false">Assigned <span>${assigned}</span></button>
+            <button type="button" data-status="unavailable" aria-pressed="false">Unavailable <span>${unavailable}</span></button>
           </div>
         </form>
         <div class="topics-results-bar"><p id="topic-count" role="status" aria-live="polite"></p><button type="button" id="topic-reset">Clear filters</button></div>
@@ -135,18 +143,18 @@ export function renderTopics(app) {
     control.value = params.get(key) || "";
     if (control instanceof HTMLSelectElement && control.selectedIndex < 0) control.value = "";
   }
-  let status = ["all", "unassigned", "assigned"].includes(params.get("status")) ? params.get("status") : "all";
+  let status = ["all", "unassigned", "assigned", "unavailable"].includes(params.get("status")) ? params.get("status") : "all";
 
   function filterProfiles() {
     const terms = controls.q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const visible = profiles.filter((profile) => {
-      const text = [profile.id, profile.tag, profile.description, profile.measure, boundLabels[profile.bound.status], profile.bound.note, ...profile.people, ...profile.sourceRows].join(" ").toLowerCase();
+      const text = [profile.id, profile.tag, profile.description, profile.measure, boundLabels[profile.bound.status], profile.bound.note, profile.assignmentStatus, ...profile.people, ...profile.sourceRows].join(" ").toLowerCase();
       return terms.every((term) => text.includes(term))
         && (!controls.geometry.value || profile.tags[1] === controls.geometry.value)
         && (!controls.network.value || profile.tags.includes(controls.network.value))
         && (!controls.bounds.value || profile.bound.status === controls.bounds.value || (controls.bounds.value === "open" && isOpen(profile)))
         && (!controls.person.value || profile.people.includes(controls.person.value))
-        && (status === "all" || (status === "assigned" ? profile.people.length > 0 : profile.people.length === 0));
+        && (status === "all" || profile.assignmentStatus === status);
     });
     document.querySelector("#topics-body").innerHTML = visible.map(profileRow).join("");
     document.querySelector("#topic-count").textContent = `Showing ${visible.length} of ${profiles.length} settings`;

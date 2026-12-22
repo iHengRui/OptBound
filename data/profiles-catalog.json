@@ -1,5 +1,6 @@
 {
   "sourceRowsCovered": 74,
+  "unavailableProfiles": ["62", "69", "70", "71", "73"],
   "profiles": [
     {
       "id": "01",

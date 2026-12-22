@@ -10,6 +10,9 @@ const boundStatus = JSON.parse(await readFile(path.join(root, "data/profile-boun
 const benchmark = JSON.parse(await readFile(path.join(root, "src/generated-data.json"), "utf8"));
 const benchmarkByNumber = new Map(benchmark.rows.map((row) => [row.number, row]));
 const comparisonStatus = { EXACT: "matched", LOG: "matched", COND: "conditional", GAP: "open-gap" };
+assert(Array.isArray(catalog.unavailableProfiles), "The catalog must list unavailable profiles.");
+const unavailableProfiles = new Set(catalog.unavailableProfiles);
+assert.equal(unavailableProfiles.size, catalog.unavailableProfiles.length, "Duplicate unavailable profile IDs.");
 await assert.rejects(access(path.join(root, "public/profiles")), { code: "ENOENT" }, "The profiles directory must stay out of the public site.");
 assert(!Object.hasOwn(catalog, "archive"), "The public catalog must not link to a profile archive.");
 const ids = new Set();
@@ -46,6 +49,9 @@ for (const [id, people] of Object.entries(assignments)) {
   assert(people.every((name) => typeof name === "string" && name.trim().length > 0));
 }
 for (const id of Object.keys(boundStatus)) assert(ids.has(id), `Bounds for unknown setting ${id}.`);
+for (const id of unavailableProfiles) assert(ids.has(id), `Unavailable profile ${id} is missing from the catalog.`);
 assert.equal(rows.size, catalog.sourceRowsCovered);
 const openCount = ids.size - Object.values(boundStatus).filter((bounds) => !bounds.status.startsWith("open-")).length;
-console.log(`Topic audit passed: ${ids.size} settings, ${rows.size} source rows, ${openCount} open, ${Object.values(assignments).filter((people) => people.length).length} assigned.`);
+const assignedCount = Object.values(assignments).filter((people) => people.length).length;
+const unavailableCount = [...unavailableProfiles].filter((id) => !assignments[id]?.length).length;
+console.log(`Topic audit passed: ${ids.size} settings, ${rows.size} source rows, ${openCount} open, ${assignedCount} assigned, ${ids.size - assignedCount - unavailableCount} unassigned, ${unavailableCount} unavailable.`);

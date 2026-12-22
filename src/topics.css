@@ -94,8 +94,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.topics-page .topic-stat strong.topic-open-count {
+.topics-page .topic-stat strong.topic-open-count,
+.topics-page .topic-stat strong.topic-unavailable-count {
   color: var(--red);
+}
+
+.topics-page .topic-stat strong.topic-unassigned-count {
+  color: var(--accent);
 }
 
 .topics-page .topic-stat span {
@@ -175,6 +180,19 @@
   border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
   background: color-mix(in srgb, var(--accent) 8%, var(--surface));
   color: var(--accent-strong);
+}
+
+.topics-page .topics-status-tabs button[data-status="unassigned"] {
+  color: var(--accent-strong);
+}
+
+.topics-page .topics-status-tabs button[data-status="unavailable"] {
+  color: var(--red);
+}
+
+.topics-page .topics-status-tabs button[data-status="unavailable"][aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--red) 28%, var(--line));
+  background: color-mix(in srgb, var(--red) 8%, var(--surface));
 }
 
 .topics-page .topics-results-bar {
@@ -361,9 +379,18 @@
   background: var(--accent);
 }
 
-.topics-page .topic-unassigned {
-  color: var(--faint);
+.topics-page .topic-unassigned,
+.topics-page .topic-unavailable {
   font-size: 12px;
+  font-weight: 600;
+}
+
+.topics-page .topic-unassigned {
+  color: var(--accent-strong);
+}
+
+.topics-page .topic-unavailable {
+  color: var(--red);
 }
 
 .topics-page .topics-status-tabs button:focus-visible,
