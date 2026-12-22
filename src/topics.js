@@ -2,6 +2,7 @@ import { createIcons, Moon, Search, Sun } from "lucide";
 import catalog from "../data/profiles-catalog.json";
 import assignments from "../data/profile-assignments.json";
 import boundStatus from "../data/profile-bound-status.json";
+import difficultyEstimates from "../data/profile-difficulty.json";
 import "./topics.css";
 
 // Resolve navigation from the site root for the shared single-file build.
@@ -14,6 +15,13 @@ const boundLabels = {
   matched: "Matched",
 };
 const missingLowerBound = { status: "open-missing-lb", note: "Missing applicable LB." };
+const difficultyLabels = {
+  1: "Direct adaptation",
+  2: "Limited extension",
+  3: "Substantial extension",
+  4: "Major new technique",
+  5: "Open-ended research",
+};
 const unavailableProfiles = new Set(catalog.unavailableProfiles);
 const profiles = catalog.profiles.map((profile) => {
   const tags = profile.tag.split("-");
@@ -25,8 +33,9 @@ const profiles = catalog.profiles.map((profile) => {
     ...(tags.includes("COMP") ? ["Composite objective"] : []),
   ].join(" · ");
   const bound = boundStatus[profile.id] || missingLowerBound;
+  const difficulty = difficultyEstimates[profile.id];
   const assignmentStatus = people.length ? "assigned" : unavailableProfiles.has(profile.id) ? "unavailable" : "unassigned";
-  return { ...profile, tags, people, description, bound, assignmentStatus };
+  return { ...profile, tags, people, description, bound, difficulty, assignmentStatus };
 });
 
 function isOpen(profile) {
@@ -52,6 +61,10 @@ function profileRow(profile) {
       <span class="topic-bound-label topic-bound-${profile.bound.status}">${boundLabels[profile.bound.status]}</span>
       ${profile.bound.note ? `<p class="topic-bound-note">${escapeHtml(profile.bound.note)}</p>` : ""}
     </td>
+    <td data-label="Difficulty">${profile.difficulty
+      ? `<span class="topic-difficulty topic-difficulty-${profile.difficulty.score}" aria-label="Estimated difficulty ${profile.difficulty.score} out of 5, ${difficultyLabels[profile.difficulty.score]}"><strong>${profile.difficulty.score}</strong><span>/ 5</span></span>
+        <p class="topic-bound-note">${escapeHtml(profile.difficulty.note)}</p>`
+      : '<span class="topic-difficulty-unrated">Not rated</span>'}</td>
     <td data-label="Assignee"><div class="topic-assignees">${profile.people.length
       ? profile.people.map((name) => `<span class="topic-person"><span class="topic-person-dot" aria-hidden="true"></span>${escapeHtml(name)}</span>`).join("")
       : profile.assignmentStatus === "unavailable"
@@ -65,7 +78,7 @@ export function renderTopics(app) {
   document.documentElement.lang = "en";
   document.title = "Open Questions · OptBound";
   document.querySelector('link[rel="canonical"]').href = "https://optbound.reaslab.io/topics/";
-  document.querySelector('meta[name="description"]').content = "Browse decentralized optimization settings, literature status and topic assignments.";
+  document.querySelector('meta[name="description"]').content = "Browse decentralized optimization settings, literature status, estimated difficulty and topic assignments.";
   const assigned = profiles.filter((profile) => profile.assignmentStatus === "assigned").length;
   const unassigned = profiles.filter((profile) => profile.assignmentStatus === "unassigned").length;
   const unavailable = profiles.filter((profile) => profile.assignmentStatus === "unavailable").length;
@@ -91,7 +104,8 @@ export function renderTopics(app) {
           <div class="topics-heading">
             <p class="section-kicker">Settings & assignments</p><h1>Open Questions</h1>
           </div>
-          <p class="topics-intro">Each setting is listed once with its standard measure and assignee. Literature status reflects the reviewed benchmark. Open settings lack an applicable lower bound or have a non-logarithmic gap. Conditional matches have restricted assumptions or parameter ranges. Matched settings include bounds that agree up to logarithmic factors. Unavailable indicates a pending profile.</p>
+          <p class="topics-intro">Literature status reflects the reviewed benchmark. Open settings lack an applicable LB or have a non-logarithmic gap. Conditional matches have restricted assumptions. Matched includes logarithmic differences. Unavailable indicates a pending profile.</p>
+          <p class="topics-intro topics-difficulty-intro">Difficulty is a provisional score for proving matching LB and UB under the full setting, relative to the reviewed literature. 1 is direct adaptation and 5 requires substantial new theory.</p>
           <div class="topics-stats" aria-label="Settings overview">
             <div class="topic-stat"><strong>${profiles.length}</strong><span>Settings</span></div>
             <div class="topic-stat"><strong class="topic-open-count">${open}</strong><span>Open</span></div>
@@ -104,11 +118,12 @@ export function renderTopics(app) {
       </section>
       <section class="content-width topics-panel" aria-label="Settings">
         <form class="topics-toolbar" role="search" aria-label="Filter settings">
-          <label class="search-field topics-search"><i data-lucide="search" aria-hidden="true"></i><span class="sr-only">Search by ID, tag or name</span><input id="topic-search" type="search" placeholder="Search by ID, tag or name…" autocomplete="off"></label>
+          <label class="search-field topics-search"><i data-lucide="search" aria-hidden="true"></i><span class="sr-only">Search by ID, tag or name</span><input id="topic-search" type="search" placeholder="Search settings…" autocomplete="off"></label>
           <div class="topics-selects">
             <label class="topics-filter"><span>Geometry</span><select id="topic-geometry"><option value="">All</option><option value="SC">Strongly convex (SC)</option><option value="C">Convex (C)</option><option value="NC">Nonconvex (NC)</option><option value="PL">PL condition</option></select></label>
             <label class="topics-filter"><span>Network</span><select id="topic-network"><option value="">All</option><option value="STAT">Static (STAT)</option><option value="TV">Time-varying (TV)</option></select></label>
             <label class="topics-filter"><span>Literature status</span><select id="topic-bounds"><option value="">All</option><option value="open">Open</option><option value="open-missing-lb">Missing LB</option><option value="open-gap">Non-log gap</option><option value="conditional">Conditional match</option><option value="matched">Matched</option></select></label>
+            <label class="topics-filter"><span>Difficulty</span><select id="topic-difficulty"><option value="">All</option>${Object.entries(difficultyLabels).map(([score, label]) => `<option value="${score}">${score} – ${label}</option>`).join("")}<option value="unrated">Not rated</option></select></label>
             <label class="topics-filter"><span>Assignee</span><select id="topic-person"><option value="">All</option>${people.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")}</select></label>
           </div>
           <div class="topics-status-tabs" role="group" aria-label="Assignment status">
@@ -121,8 +136,8 @@ export function renderTopics(app) {
         <div class="topics-results-bar"><p id="topic-count" role="status" aria-live="polite"></p><button type="button" id="topic-reset">Clear filters</button></div>
         <div class="topics-table-wrap">
           <table class="topics-table">
-            <caption class="sr-only">Decentralized optimization settings, standard measures, literature status and assignees</caption>
-            <thead><tr><th scope="col">ID</th><th scope="col">Setting</th><th scope="col">Standard measure</th><th scope="col">Literature status</th><th scope="col">Assignee</th></tr></thead>
+            <caption class="sr-only">Decentralized optimization settings, standard measures, literature status, estimated difficulty and assignees</caption>
+            <thead><tr><th scope="col">ID</th><th scope="col">Setting</th><th scope="col">Standard measure</th><th scope="col">Literature status</th><th scope="col">Difficulty (est.)</th><th scope="col">Assignee</th></tr></thead>
             <tbody id="topics-body"></tbody>
           </table>
           <div class="topics-empty" id="topic-empty" hidden><strong>No matching settings</strong><p>Try another keyword or clear the filters to see all settings.</p><button class="command-button secondary" type="button" id="topic-empty-reset">Clear filters</button></div>
@@ -136,6 +151,7 @@ export function renderTopics(app) {
     geometry: document.querySelector("#topic-geometry"),
     network: document.querySelector("#topic-network"),
     bounds: document.querySelector("#topic-bounds"),
+    difficulty: document.querySelector("#topic-difficulty"),
     person: document.querySelector("#topic-person"),
   };
   const params = new URLSearchParams(window.location.search);
@@ -148,11 +164,12 @@ export function renderTopics(app) {
   function filterProfiles() {
     const terms = controls.q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const visible = profiles.filter((profile) => {
-      const text = [profile.id, profile.tag, profile.description, profile.measure, boundLabels[profile.bound.status], profile.bound.note, profile.assignmentStatus, ...profile.people, ...profile.sourceRows].join(" ").toLowerCase();
+      const text = [profile.id, profile.tag, profile.description, profile.measure, boundLabels[profile.bound.status], profile.bound.note, profile.difficulty?.note, profile.assignmentStatus, ...profile.people, ...profile.sourceRows].join(" ").toLowerCase();
       return terms.every((term) => text.includes(term))
         && (!controls.geometry.value || profile.tags[1] === controls.geometry.value)
         && (!controls.network.value || profile.tags.includes(controls.network.value))
         && (!controls.bounds.value || profile.bound.status === controls.bounds.value || (controls.bounds.value === "open" && isOpen(profile)))
+        && (!controls.difficulty.value || String(profile.difficulty?.score ?? "unrated") === controls.difficulty.value)
         && (!controls.person.value || profile.people.includes(controls.person.value))
         && (status === "all" || profile.assignmentStatus === status);
     });
@@ -175,7 +192,7 @@ export function renderTopics(app) {
     filterProfiles();
   }
   controls.q.addEventListener("input", filterProfiles);
-  [controls.geometry, controls.network, controls.bounds, controls.person].forEach((control) => control.addEventListener("change", filterProfiles));
+  [controls.geometry, controls.network, controls.bounds, controls.difficulty, controls.person].forEach((control) => control.addEventListener("change", filterProfiles));
   document.querySelector(".topics-toolbar").addEventListener("submit", (event) => event.preventDefault());
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", () => {
     status = button.dataset.status;

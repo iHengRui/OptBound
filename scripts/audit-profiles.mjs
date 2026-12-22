@@ -7,6 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const catalog = JSON.parse(await readFile(path.join(root, "data/profiles-catalog.json"), "utf8"));
 const assignments = JSON.parse(await readFile(path.join(root, "data/profile-assignments.json"), "utf8"));
 const boundStatus = JSON.parse(await readFile(path.join(root, "data/profile-bound-status.json"), "utf8"));
+const difficultyEstimates = JSON.parse(await readFile(path.join(root, "data/profile-difficulty.json"), "utf8"));
 const benchmark = JSON.parse(await readFile(path.join(root, "src/generated-data.json"), "utf8"));
 const benchmarkByNumber = new Map(benchmark.rows.map((row) => [row.number, row]));
 const comparisonStatus = { EXACT: "matched", LOG: "matched", COND: "conditional", GAP: "open-gap" };
@@ -24,6 +25,13 @@ for (const profile of catalog.profiles) {
   assert(!tags.has(profile.tag), `Duplicate setting ${profile.tag}`);
   assert(profile.measure.length > 0);
   assert(!Object.hasOwn(profile, "file") && !Object.hasOwn(profile, "sha256"), `Setting ${profile.id} must not have download metadata.`);
+  const difficulty = difficultyEstimates[profile.id];
+  if (unavailableProfiles.has(profile.id)) {
+    assert(!difficulty, `Pending profile ${profile.id} should be unrated.`);
+  } else {
+    assert(difficulty && Number.isInteger(difficulty.score) && difficulty.score >= 1 && difficulty.score <= 5, `Setting ${profile.id} needs a difficulty score from 1 to 5.`);
+    assert(typeof difficulty.note === "string" && difficulty.note.trim(), `Setting ${profile.id} needs a difficulty rationale.`);
+  }
   const bounds = boundStatus[profile.id];
   if (bounds) {
     assert(profile.sourceRows.includes(bounds.row), `Setting ${profile.id} has an unrelated bound comparison row.`);
@@ -49,6 +57,7 @@ for (const [id, people] of Object.entries(assignments)) {
   assert(people.every((name) => typeof name === "string" && name.trim().length > 0));
 }
 for (const id of Object.keys(boundStatus)) assert(ids.has(id), `Bounds for unknown setting ${id}.`);
+for (const id of Object.keys(difficultyEstimates)) assert(ids.has(id), `Difficulty of unknown setting ${id}.`);
 for (const id of unavailableProfiles) assert(ids.has(id), `Unavailable profile ${id} is missing from the catalog.`);
 assert.equal(rows.size, catalog.sourceRowsCovered);
 const openCount = ids.size - Object.values(boundStatus).filter((bounds) => !bounds.status.startsWith("open-")).length;
