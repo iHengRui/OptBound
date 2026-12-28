@@ -124,7 +124,7 @@ export function renderTopics(app) {
             <label class="topics-filter"><span>Network</span><select id="topic-network"><option value="">All</option><option value="STAT">Static (STAT)</option><option value="TV">Time-varying (TV)</option></select></label>
             <label class="topics-filter"><span>Literature status</span><select id="topic-bounds"><option value="">All</option><option value="open">Open</option><option value="open-missing-lb">Missing LB</option><option value="open-gap">Non-log gap</option><option value="conditional">Conditional match</option><option value="matched">Matched</option></select></label>
             <label class="topics-filter"><span>Difficulty</span><select id="topic-difficulty"><option value="">All</option>${Object.entries(difficultyLabels).map(([score, label]) => `<option value="${score}">${score} – ${label}</option>`).join("")}<option value="unrated">Not rated</option></select></label>
-            <label class="topics-filter"><span>Assignee</span><select id="topic-person"><option value="">All</option>${people.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")}</select></label>
+            <label class="topics-filter"><span>Assignee</span><select id="topic-person"><option value="">All</option><option value="unassigned">Unassigned</option>${people.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")}</select></label>
           </div>
           <div class="topics-status-tabs" role="group" aria-label="Assignment status">
             <button type="button" data-status="all" aria-pressed="true">All <span>${profiles.length}</span></button>
@@ -160,8 +160,13 @@ export function renderTopics(app) {
     if (control instanceof HTMLSelectElement && control.selectedIndex < 0) control.value = "";
   }
   let status = ["all", "unassigned", "assigned", "unavailable"].includes(params.get("status")) ? params.get("status") : "all";
+  if (controls.person.value === "unassigned") status = "unassigned";
 
   function filterProfiles() {
+    // Both controls share the same unassigned filter and URL.
+    if (status === "unassigned") controls.person.value = "unassigned";
+    else if (status === "unavailable" || controls.person.value === "unassigned") controls.person.value = "";
+    const person = status === "unassigned" ? "" : controls.person.value;
     const terms = controls.q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const visible = profiles.filter((profile) => {
       const text = [profile.id, profile.tag, profile.description, profile.measure, boundLabels[profile.bound.status], profile.bound.note, profile.difficulty?.note, profile.assignmentStatus, ...profile.people, ...profile.sourceRows].join(" ").toLowerCase();
@@ -170,7 +175,7 @@ export function renderTopics(app) {
         && (!controls.network.value || profile.tags.includes(controls.network.value))
         && (!controls.bounds.value || profile.bound.status === controls.bounds.value || (controls.bounds.value === "open" && isOpen(profile)))
         && (!controls.difficulty.value || String(profile.difficulty?.score ?? "unrated") === controls.difficulty.value)
-        && (!controls.person.value || profile.people.includes(controls.person.value))
+        && (!person || profile.people.includes(person))
         && (status === "all" || profile.assignmentStatus === status);
     });
     document.querySelector("#topics-body").innerHTML = visible.map(profileRow).join("");
@@ -180,6 +185,7 @@ export function renderTopics(app) {
     document.querySelectorAll("[data-status]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.status === status)));
     const query = new URLSearchParams();
     for (const [key, control] of Object.entries(controls)) if (control.value.trim()) query.set(key, control.value.trim());
+    if (status === "unassigned") query.delete("person");
     if (status !== "all") query.set("status", status);
     const suffix = query.size ? `?${query.toString()}` : "";
     window.history.replaceState(null, "", `${window.location.pathname}${suffix}${window.location.hash}`);
@@ -192,7 +198,12 @@ export function renderTopics(app) {
     filterProfiles();
   }
   controls.q.addEventListener("input", filterProfiles);
-  [controls.geometry, controls.network, controls.bounds, controls.difficulty, controls.person].forEach((control) => control.addEventListener("change", filterProfiles));
+  [controls.geometry, controls.network, controls.bounds, controls.difficulty].forEach((control) => control.addEventListener("change", filterProfiles));
+  controls.person.addEventListener("change", () => {
+    if (controls.person.value === "unassigned") status = "unassigned";
+    else if (status === "unassigned" || status === "unavailable") status = "all";
+    filterProfiles();
+  });
   document.querySelector(".topics-toolbar").addEventListener("submit", (event) => event.preventDefault());
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", () => {
     status = button.dataset.status;
